@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0e1013">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E🎙️%3C/text%3E%3C/svg%3E">
+<title>Live Translator · Ilocano Tagalog English</title>
+<style>
+:root{--bg:#0e1013;--card:#171a1f;--card2:#1d2128;--ink:#f1f1ee;--mute:#8d939c;--line:#272b32;--acc:#35c9ae;--acc-ink:#06231e;--rec:#e5534b;--warn:#f0a06a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+button,select{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+header{display:flex;align-items:center;gap:10px;padding:14px 16px 10px}
+header h1{flex:1;min-width:0;margin:0;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;letter-spacing:.01em}
+header h1 span{color:var(--mute);font-weight:500}
+#pill{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:4px 10px;white-space:nowrap}
+#pill i{width:8px;height:8px;border-radius:50%;background:var(--mute)}
+#pill.ok i{background:var(--acc)}
+#pill.rec{color:var(--rec);border-color:#4a2522}
+#pill.rec i{background:var(--rec);animation:blink 1.1s infinite}
+#pill.wait i{background:var(--warn);animation:blink 1.1s infinite}
+@keyframes blink{50%{opacity:.25}}
+
+main{flex:1;overflow-y:auto;padding:4px 16px 16px;display:flex;flex-direction:column;gap:12px}
+#live{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;min-height:40vh;display:flex;flex-direction:column;gap:10px}
+.tag{align-self:flex-start;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);border:1px solid currentColor;border-radius:99px;padding:2px 10px}
+.tag.low{color:var(--warn)}
+.tag:empty{display:none}
+#orig{color:var(--mute);font-size:16px;overflow-wrap:anywhere}
+#orig:empty{display:none}
+#en{font-size:clamp(26px,7.5vw,42px);line-height:1.18;font-weight:700;letter-spacing:-.01em;overflow-wrap:anywhere}
+#en.hint{font-size:19px;font-weight:500;color:var(--mute)}
+#note{font-size:13px;color:var(--warn)}
+#note:empty{display:none}
+#hist{display:flex;flex-direction:column;gap:8px}
+.item{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.item .e{font-weight:600}
+.item .o{color:var(--mute);font-size:13px;margin-top:3px}
+.item .o b{color:var(--acc);font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;margin-right:6px}
+.item.pending .e{color:var(--mute);font-weight:500}
+.item.pending .e::after{content:"";display:inline-block;width:1.2em;text-align:left;animation:dots 1.2s steps(4) infinite}
+@keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+
+footer{display:flex;align-items:center;gap:12px;padding:12px 16px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg)}
+#lang{flex:1;min-width:0;height:52px;border-radius:14px;border:1px solid var(--line);background:var(--card2);padding:0 12px;appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);background-position:calc(100% - 20px) 23px,calc(100% - 15px) 23px;background-size:5px 5px;background-repeat:no-repeat}
+#mic{position:relative;flex:0 0 auto;height:56px;min-width:132px;border:0;border-radius:28px;background:var(--acc);color:var(--acc-ink);font-weight:800;font-size:17px;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;transition:background .2s}
+#mic:disabled{opacity:.45}
+#mic.on{background:var(--rec);color:#fff}
+#mic svg{width:20px;height:20px}
+#lvl{position:absolute;inset:-5px;border-radius:33px;border:3px solid var(--rec);opacity:0;pointer-events:none;transition:opacity .08s,transform .08s}
+#clear{background:none;border:1px solid var(--line);border-radius:10px;padding:4px 10px;font-size:12px;color:var(--mute)}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Translator <span>→ English</span></h1>
+  <div id="pill" class="wait"><i></i><span id="pillText">Connecting…</span></div>
+  <button id="clear" type="button">Clear</button>
+</header>
+
+<main>
+  <section id="live" aria-live="polite">
+    <span class="tag" id="tag"></span>
+    <div id="orig"></div>
+    <div id="en" class="hint">Tap Start and speak Ilocano, Tagalog or English. Pause after each sentence and the English appears here.</div>
+    <div id="note"></div>
+  </section>
+  <section id="hist"></section>
+</main>
+
+<footer>
+  <select id="lang" aria-label="Spoken language">
+    <option value="auto">Auto-detect</option>
+    <option value="ilo">Ilocano (faster)</option>
+    <option value="tgl">Tagalog (faster)</option>
+    <option value="eng">English (faster)</option>
+  </select>
+  <button id="mic" type="button" disabled aria-label="Start listening">
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2Z"/></svg>
+    <span id="micText">Start</span>
+    <span id="lvl"></span>
+  </button>
+</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const pill = $('pill'), pillText = $('pillText'), mic = $('mic'), micText = $('micText'), lvl = $('lvl');
+const tag = $('tag'), orig = $('orig'), en = $('en'), note = $('note'), hist = $('hist'), langSel = $('lang');
+
+function setPill(cls, text) { pill.className = cls; pillText.textContent = text; }
+function show(r) {
+  tag.textContent = r.language || '';
+  tag.classList.toggle('low', r.confidence === 'low');
+  orig.textContent = r.lang === 'eng' ? '' : (r.text || '');
+  en.classList.remove('hint');
+  en.textContent = (r.confidence === 'low' ? '(unclear) ' : '') + (r.english || '');
+}
+
+try { const l = localStorage.getItem('lt-lang'); if (l) langSel.value = l; } catch {}
+langSel.onchange = () => { try { localStorage.setItem('lt-lang', langSel.value); } catch {} };
+
+/* ---------- wake / readiness ---------- */
+let ready = false;
+async function waitReady() {
+  const t0 = Date.now();
+  for (;;) {
+    try {
+      const r = await fetch('api/health', { cache: 'no-store' });
+      if (r.ok) break;
+      if (r.status === 500) { setPill('', 'Error'); note.textContent = 'The translator failed to start. Restart the Space from its Settings page.'; return; }
+    } catch {}
+    const s = Math.round((Date.now() - t0) / 1000);
+    setPill('wait', s < 5 ? 'Connecting…' : `Waking up… ${s}s`);
+    if (s > 4) note.textContent = 'The translator is waking up after being idle. This takes about 1–2 minutes.';
+    await new Promise(r => setTimeout(r, 3000));
+  }
+  ready = true; note.textContent = ''; mic.disabled = false; setPill('ok', 'Ready');
+}
+waitReady();
+
+/* ---------- microphone + phrase detection ---------- */
+let ctx = null, stream = null, node = null, src = null, listening = false;
+let buf = [], pre = [], inSpeech = false, silentMs = 0, speechMs = 0, floor = 0.004;
+const RATE = 16000, FRAME_MS = 1000 * 4096 / 48000; // approx, recomputed when the context exists
+let frameMs = FRAME_MS;
+
+function downsample(input, inRate) {
+  if (inRate === RATE) return Float32Array.from(input);
+  const ratio = inRate / RATE, out = new Float32Array(Math.floor(input.length / ratio));
+  for (let i = 0; i < out.length; i++) {
+    const a = Math.floor(i * ratio), b = Math.min(input.length, Math.floor((i + 1) * ratio));
+    let s = 0; for (let j = a; j < b; j++) s += input[j];
+    out[i] = s / Math.max(1, b - a);
+  }
+  return out;
+}
+
+function onAudio(e) {
+  if (!listening) return;
+  const raw = e.inputBuffer.getChannelData(0);
+  let sum = 0; for (let i = 0; i < raw.length; i++) sum += raw[i] * raw[i];
+  const rms = Math.sqrt(sum / raw.length);
+  const chunk = downsample(raw, ctx.sampleRate);
+  const threshold = Math.max(0.006, floor * 3);
+  const loud = rms > threshold;
+  lvl.style.opacity = Math.min(1, rms * 25).toFixed(2);
+  lvl.style.transform = `scale(${1 + Math.min(0.12, rms * 2)})`;
+  if (!loud && !inSpeech) floor = floor * 0.95 + rms * 0.05; // track background noise
+  if (loud) {
+    if (!inSpeech) { inSpeech = true; buf = pre.slice(); speechMs = 0; }
+    silentMs = 0;
+  }
+  if (inSpeech) {
+    buf.push(chunk); speechMs += frameMs;
+    if (!loud) silentMs += frameMs;
+    if (silentMs > 750 || speechMs > 12000) endPhrase();
+  } else {
+    pre.push(chunk); if (pre.length > 2) pre.shift(); // keep ~0.2 s before speech starts
+  }
+}
+
+function endPhrase() {
+  inSpeech = false; silentMs = 0;
+  const len = buf.reduce((n, c) => n + c.length, 0);
+  if (speechMs < 450 || len < RATE * 0.4) { buf = []; return; }
+  const pcm = new Int16Array(len); let o = 0;
+  for (const c of buf) for (let i = 0; i < c.length; i++) { const v = Math.max(-1, Math.min(1, c[i])); pcm[o++] = v < 0 ? v * 32768 : v * 32767; }
+  buf = [];
+  enqueue(pcm);
+}
+
+async function start() {
+  note.textContent = '';
+  try {
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+    await ctx.resume();
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
+  } catch (err) {
+    note.textContent = err && err.name === 'NotAllowedError'
+      ? 'Microphone access was blocked. On iPhone: Settings > Safari > Microphone > Allow, then reload this page.'
+      : 'Could not start the microphone (' + (err && (err.name || err.message)) + ').';
+    return;
+  }
+  frameMs = 1000 * 4096 / ctx.sampleRate;
+  src = ctx.createMediaStreamSource(stream);
+  node = ctx.createScriptProcessor(4096, 1, 1);
+  node.onaudioprocess = onAudio;
+  src.connect(node); node.connect(ctx.destination);
+  listening = true; floor = 0.004; inSpeech = false; pre = [];
+  mic.classList.add('on'); micText.textContent = 'Stop'; mic.setAttribute('aria-label', 'Stop listening');
+  setPill('rec', 'Listening');
+  if (en.classList.contains('hint')) en.textContent = 'Listening… speak, then pause.';
+}
+
+function stop() {
+  if (inSpeech) endPhrase();
+  listening = false;
+  try { node && node.disconnect(); src && src.disconnect(); } catch {}
+  stream && stream.getTracks().forEach(t => t.stop());
+  node = src = stream = null;
+  lvl.style.opacity = 0;
+  mic.classList.remove('on'); micText.textContent = 'Start'; mic.setAttribute('aria-label', 'Start listening');
+  setPill('ok', 'Ready');
+}
+
+mic.onclick = () => (listening ? stop() : start());
+document.addEventListener('visibilitychange', () => { if (document.hidden && listening) stop(); });
+
+/* ---------- sending phrases, one at a time, in order ---------- */
+let queue = Promise.resolve(), pending = 0;
+function enqueue(pcm) {
+  if (pending >= 5) { note.textContent = 'Falling behind, skipped a phrase. Pause a little longer between sentences.'; return; }
+  pending++;
+  const row = addRow(null);
+  const lang = langSel.value;
+  queue = queue.then(async () => {
+    try {
+      const r = await fetch('api/phrase?lang=' + lang, { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: pcm.buffer });
+      if (r.status === 503) { row.remove(); note.textContent = 'The translator restarted. Waiting for it…'; mic.disabled = true; ready = false; stop(); waitReady(); return; }
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const out = await r.json();
+      if (out.skip || !out.english) { row.remove(); return; }
+      fillRow(row, out); show(out);
+      if (!listening) setPill('ok', 'Ready');
+    } catch (err) {
+      row.remove(); note.textContent = 'A phrase could not be translated (' + err.message + '). Check your connection.';
+    } finally { pending--; }
+  });
+}
+
+function addRow() {
+  const d = document.createElement('div'); d.className = 'item pending';
+  const e = document.createElement('div'); e.className = 'e'; e.textContent = 'Translating';
+  d.append(e); hist.prepend(d); return d;
+}
+function fillRow(d, r) {
+  d.className = 'item'; d.textContent = '';
+  const e = document.createElement('div'); e.className = 'e'; e.textContent = r.english;
+  d.append(e);
+  if (r.lang !== 'eng' || r.confidence === 'low') {
+    const o = document.createElement('div'); o.className = 'o';
+    const b = document.createElement('b'); b.textContent = r.language + (r.confidence === 'low' ? ' · unclear' : '');
+    o.append(b, document.createTextNode(r.lang === 'eng' ? '' : r.text));
+    d.append(o);
+  }
+}
+
+$('clear').onclick = () => { hist.textContent = ''; tag.textContent = ''; orig.textContent = ''; en.className = 'hint'; en.textContent = 'Cleared. Tap Start and speak.'; note.textContent = ''; };
+</script>
+</body>
+</html>
