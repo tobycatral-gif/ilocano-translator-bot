@@ -24,7 +24,9 @@ def enhance(audio: np.ndarray) -> np.ndarray:
     hp = lfilter([a, -a], [1.0, -a], audio).astype(np.float32)
     try:  # spectral noise reduction: learns the steady background hiss/hum and removes it
         import noisereduce as nr
-        hp = nr.reduce_noise(y=hp, sr=16000, stationary=True, prop_decrease=0.85).astype(np.float32)
+        # The phrase starts with ~0.15 s of room sound recorded just before speaking: use it as the noise sample.
+        noise = hp[:2400] if hp.size > 8000 else None
+        hp = nr.reduce_noise(y=hp, sr=16000, y_noise=noise, stationary=True, prop_decrease=0.6).astype(np.float32)
     except Exception as e:  # never let clean-up break recognition
         print("noise reduction skipped:", e, flush=True)
     peak = float(np.max(np.abs(hp))) or 1.0
