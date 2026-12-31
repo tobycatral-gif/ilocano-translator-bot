@@ -15,17 +15,25 @@ torch.set_num_threads(int(os.environ.get("THREADS", 2)))  # free Space hardware 
 
 
 def enhance(audio: np.ndarray) -> np.ndarray:
-    """Help quiet or muffled speech: remove rumble, lift treble a little, normalise level."""
+    """Remove low rumble and even out the level. Kept gentle on purpose: strong boosting
+    turns room noise into fake 'speech'."""
     if audio.size == 0:
         return audio
     from scipy.signal import lfilter
     a = 0.969  # one-pole high-pass, ~80 Hz at 16 kHz
     hp = lfilter([a, -a], [1.0, -a], audio).astype(np.float32)
-    lifted = hp.copy()
-    lifted[1:] += 0.45 * (hp[1:] - hp[:-1])
-    peak = float(np.max(np.abs(lifted))) or 1.0
-    gain = min(0.7 / peak, 40.0)
-    return np.clip(lifted * gain, -1.0, 1.0).astype(np.float32)
+    peak = float(np.max(np.abs(hp))) or 1.0
+    gain = min(0.9 / peak, 6.0)
+    return np.clip(hp * gain, -1.0, 1.0).astype(np.float32)
+
+
+def looks_like_speech(text: str) -> bool:
+    """Reject recogniser output made of stray letters ('p p pa p'), which is what noise produces."""
+    words = [w for w in text.split() if w]
+    if not words:
+        return False
+    real = [w for w in words if len(w) >= 3]
+    return len(real) >= 1 and len(real) / len(words) >= 0.5
 
 
 class Engine:
@@ -77,8 +85,10 @@ class Engine:
             out = self.mt.generate(
                 **enc,
                 forced_bos_token_id=self.tok.convert_tokens_to_ids("eng_Latn"),
-                max_new_tokens=200,
+                max_new_tokens=min(200, 2 * enc["input_ids"].shape[1] + 10),
                 num_beams=2,
+                no_repeat_ngram_size=3,
+                repetition_penalty=1.3,
             )
         return self.tok.batch_decode(out, skip_special_tokens=True)[0].strip()
 
@@ -93,6 +103,8 @@ class Engine:
             if not results:
                 return {"skip": True}
             best_lang, text, score = max(results, key=lambda r: r[2])
+            if not looks_like_speech(text) or score < -1.2:
+                return {"skip": True}
             english = self._translate(text, best_lang)
         return {
             "skip": False,

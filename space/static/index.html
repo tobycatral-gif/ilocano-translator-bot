@@ -147,7 +147,7 @@ function onAudio(e) {
   let sum = 0; for (let i = 0; i < raw.length; i++) sum += raw[i] * raw[i];
   const rms = Math.sqrt(sum / raw.length);
   const chunk = downsample(raw, ctx.sampleRate);
-  const threshold = Math.max(0.006, floor * 3);
+  const threshold = Math.max(0.02, floor * 4);
   const loud = rms > threshold;
   lvl.style.opacity = Math.min(1, rms * 25).toFixed(2);
   lvl.style.transform = `scale(${1 + Math.min(0.12, rms * 2)})`;
@@ -168,7 +168,7 @@ function onAudio(e) {
 function endPhrase() {
   inSpeech = false; silentMs = 0;
   const len = buf.reduce((n, c) => n + c.length, 0);
-  if (speechMs < 450 || len < RATE * 0.4) { buf = []; return; }
+  if (speechMs < 700 || len < RATE * 0.6) { buf = []; return; }
   const pcm = new Int16Array(len); let o = 0;
   for (const c of buf) for (let i = 0; i < c.length; i++) { const v = Math.max(-1, Math.min(1, c[i])); pcm[o++] = v < 0 ? v * 32768 : v * 32767; }
   buf = [];
