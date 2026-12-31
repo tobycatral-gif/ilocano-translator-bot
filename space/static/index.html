@@ -53,7 +53,7 @@ footer{display:flex;align-items:center;gap:12px;padding:12px 16px calc(14px + en
 #mic.on{background:var(--rec);color:#fff}
 #mic svg{width:20px;height:20px}
 #lvl{position:absolute;inset:-5px;border-radius:33px;border:3px solid var(--rec);opacity:0;pointer-events:none;transition:opacity .08s,transform .08s}
-#clear{background:none;border:1px solid var(--line);border-radius:10px;padding:4px 10px;font-size:12px;color:var(--mute)}
+#hear,#clear{background:none;border:1px solid var(--line);border-radius:10px;padding:4px 10px;font-size:12px;color:var(--mute)}
 </style>
 </head>
 <body>
@@ -61,6 +61,7 @@ footer{display:flex;align-items:center;gap:12px;padding:12px 16px calc(14px + en
 <header>
   <h1>Translator <span>→ English</span></h1>
   <div id="pill" class="wait"><i></i><span id="pillText">Connecting…</span></div>
+  <button id="hear" type="button" hidden>Hear last</button>
   <button id="clear" type="button">Clear</button>
 </header>
 
@@ -129,6 +130,7 @@ let ctx = null, stream = null, node = null, src = null, listening = false;
 let buf = [], pre = [], inSpeech = false, silentMs = 0, speechMs = 0, floor = 0.004;
 const RATE = 16000, FRAME_MS = 1000 * 4096 / 48000; // approx, recomputed when the context exists
 let frameMs = FRAME_MS;
+let lastPcm = null;
 
 function downsample(input, inRate) {
   if (inRate === RATE) return Float32Array.from(input);
@@ -172,15 +174,17 @@ function endPhrase() {
   const pcm = new Int16Array(len); let o = 0;
   for (const c of buf) for (let i = 0; i < c.length; i++) { const v = Math.max(-1, Math.min(1, c[i])); pcm[o++] = v < 0 ? v * 32768 : v * 32767; }
   buf = [];
+  lastPcm = pcm; $('hear').hidden = false;
   enqueue(pcm);
 }
 
 async function start() {
   note.textContent = '';
   try {
-    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
+    if (ctx) { try { await ctx.close(); } catch {} }
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
     await ctx.resume();
-    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
   } catch (err) {
     note.textContent = err && err.name === 'NotAllowedError'
       ? 'Microphone access was blocked. On iPhone: Settings > Safari > Microphone > Allow, then reload this page.'
@@ -264,6 +268,14 @@ if (/[?&]selftest=1/.test(location.search)) {
   })();
 }
 
+$('hear').onclick = async () => {
+  if (!lastPcm) return;
+  const pc = new (window.AudioContext || window.webkitAudioContext)();
+  const b = pc.createBuffer(1, lastPcm.length, RATE);
+  const ch = b.getChannelData(0);
+  for (let i = 0; i < lastPcm.length; i++) ch[i] = lastPcm[i] / 32768;
+  const n = pc.createBufferSource(); n.buffer = b; n.connect(pc.destination); n.onended = () => pc.close(); n.start();
+};
 $('clear').onclick = () => { hist.textContent = ''; tag.textContent = ''; orig.textContent = ''; en.className = 'hint'; en.textContent = 'Cleared. Tap Start and speak.'; note.textContent = ''; };
 </script>
 </body>

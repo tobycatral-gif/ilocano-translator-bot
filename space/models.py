@@ -22,6 +22,11 @@ def enhance(audio: np.ndarray) -> np.ndarray:
     from scipy.signal import lfilter
     a = 0.969  # one-pole high-pass, ~80 Hz at 16 kHz
     hp = lfilter([a, -a], [1.0, -a], audio).astype(np.float32)
+    try:  # spectral noise reduction: learns the steady background hiss/hum and removes it
+        import noisereduce as nr
+        hp = nr.reduce_noise(y=hp, sr=16000, stationary=True, prop_decrease=0.85).astype(np.float32)
+    except Exception as e:  # never let clean-up break recognition
+        print("noise reduction skipped:", e, flush=True)
     peak = float(np.max(np.abs(hp))) or 1.0
     gain = min(0.9 / peak, 6.0)
     return np.clip(hp * gain, -1.0, 1.0).astype(np.float32)
