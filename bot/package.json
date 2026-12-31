@@ -1,0 +1,21 @@
+{
+  "name": "ilocano-tagalog-discord-translator",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@discordjs/voice": "^0.19.2",
+    "@snazzah/davey": "^0.2.1",
+    "discord.js": "^14.29.0",
+    "opusscript": "^0.0.8",
+    "prism-media": "^1.3.5"
+  }
+}

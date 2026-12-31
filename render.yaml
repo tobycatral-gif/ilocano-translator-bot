@@ -1,0 +1,17 @@
+# Render Blueprint: runs the translator bot as an always-on background worker.
+services:
+  - type: worker
+    name: ilocano-translator-bot
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    region: singapore          # closest Render region to the Philippines
+    plan: pro plus             # 8 GB memory, needed for the Ilocano speech model
+    disk:
+      name: models
+      mountPath: /data         # keeps the ~4 GB speech model between restarts
+      sizeGB: 10
+    envVars:
+      - key: DISCORD_TOKEN
+        sync: false            # entered by you in the Render dashboard, never stored in GitHub
+      - key: ANTHROPIC_API_KEY
+        sync: false
