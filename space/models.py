@@ -11,7 +11,7 @@ ASR_LANGS = ["ilo", "tgl", "eng"]
 NAMES = {"ilo": "Ilocano", "tgl": "Tagalog", "eng": "English"}
 NLLB_CODES = {"ilo": "ilo_Latn", "tgl": "tgl_Latn", "eng": "eng_Latn"}
 
-torch.set_num_threads(int(os.environ.get("THREADS", os.cpu_count() or 2)))
+torch.set_num_threads(int(os.environ.get("THREADS", 2)))  # free Space hardware = 2 vCPU; the host reports far more
 
 
 def enhance(audio: np.ndarray) -> np.ndarray:
