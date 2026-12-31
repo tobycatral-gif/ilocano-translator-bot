@@ -6,7 +6,7 @@ import numpy as np
 import torch
 
 ASR_ID = os.environ.get("ASR_MODEL", "facebook/mms-1b-all")
-MT_ID = os.environ.get("MT_MODEL", "facebook/nllb-200-distilled-600M")
+MT_ID = os.environ.get("MT_MODEL", "facebook/nllb-200-distilled-1.3B")
 ASR_LANGS = ["ilo", "tgl", "eng"]
 NAMES = {"ilo": "Ilocano", "tgl": "Tagalog", "eng": "English"}
 NLLB_CODES = {"ilo": "ilo_Latn", "tgl": "tgl_Latn", "eng": "eng_Latn"}
@@ -99,7 +99,7 @@ class Engine:
             )
         return self.tok.batch_decode(out, skip_special_tokens=True)[0].strip()
 
-    def process(self, audio: np.ndarray, lang: str = "auto") -> dict:
+    def process(self, audio: np.ndarray, lang: str = "auto", hint: str = "") -> dict:
         audio = enhance(audio[: 16000 * 20])
         langs = ASR_LANGS if lang == "auto" else [lang]
         with self.lock:
@@ -109,7 +109,9 @@ class Engine:
             results = [r for r in results if r[1]]
             if not results:
                 return {"skip": True}
-            best_lang, text, score = max(results, key=lambda r: r[2])
+            # Sticky auto-detect: the language of the previous phrase gets a small head start,
+            # so it only switches when another language is clearly a better match.
+            best_lang, text, score = max(results, key=lambda r: r[2] + (0.15 if r[0] == hint else 0.0))
             if not looks_like_speech(text) or score < -1.2:
                 return {"skip": True}
             english = self._translate(text, best_lang)

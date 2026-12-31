@@ -217,7 +217,7 @@ mic.onclick = () => (listening ? stop() : start());
 document.addEventListener('visibilitychange', () => { if (document.hidden && listening) stop(); });
 
 /* ---------- sending phrases, one at a time, in order ---------- */
-let queue = Promise.resolve(), pending = 0;
+let queue = Promise.resolve(), pending = 0, lastLang = '';
 function enqueue(pcm) {
   if (pending >= 5) { note.textContent = 'Falling behind, skipped a phrase. Pause a little longer between sentences.'; return; }
   pending++;
@@ -225,11 +225,12 @@ function enqueue(pcm) {
   const lang = langSel.value;
   queue = queue.then(async () => {
     try {
-      const r = await fetch('api/phrase?lang=' + lang, { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: pcm.buffer });
+      const r = await fetch('api/phrase?lang=' + lang + '&hint=' + lastLang, { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: pcm.buffer });
       if (r.status === 503) { row.remove(); note.textContent = 'The translator restarted. Waiting for it…'; mic.disabled = true; ready = false; stop(); waitReady(); return; }
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const out = await r.json();
       if (out.skip || !out.english) { row.remove(); return; }
+      lastLang = out.lang || lastLang;
       fillRow(row, out); show(out);
       if (!listening) setPill('ok', 'Ready');
     } catch (err) {

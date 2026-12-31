@@ -21,7 +21,7 @@ def health():
 
 
 @app.post("/api/phrase")
-async def phrase(request: Request, lang: str = "auto"):
+async def phrase(request: Request, lang: str = "auto", hint: str = ""):
     if not engine.ready:
         raise HTTPException(503, "loading")
     if lang not in ("auto", *ASR_LANGS):
@@ -31,7 +31,7 @@ async def phrase(request: Request, lang: str = "auto"):
     if audio.size < 4000:  # under 0.25 s
         return {"skip": True}
     t = time.time()
-    out = engine.process(audio, lang)
+    out = engine.process(audio, lang, hint if hint in ASR_LANGS else "")
     out["ms"] = int((time.time() - t) * 1000)
     return out
 
