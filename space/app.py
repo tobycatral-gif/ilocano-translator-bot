@@ -57,13 +57,13 @@ def selftest():
     if not engine.ready:
         raise HTTPException(503, "loading")
     import torch
-    from transformers import AutoTokenizer, VitsModel
+    from transformers import AutoModelForTextToWaveform, AutoTokenizer
 
     out = []
     for lang, sentence in SAMPLES:
         try:
             tok = AutoTokenizer.from_pretrained(f"facebook/mms-tts-{lang}")
-            tts = VitsModel.from_pretrained(f"facebook/mms-tts-{lang}")
+            tts = AutoModelForTextToWaveform.from_pretrained(f"facebook/mms-tts-{lang}")
         except Exception as e:  # no voice model for this language
             out.append({"expected": lang, "mode": "-", "spoken": sentence, "language": "no test voice", "ms": 0,
                         "seconds_of_audio": 0, "text": repr(e)[:120], "english": ""})
