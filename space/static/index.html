@@ -251,6 +251,19 @@ function fillRow(d, r) {
   }
 }
 
+/* ---------- self-test view (open the page with ?selftest=1) ---------- */
+if (/[?&]selftest=1/.test(location.search)) {
+  (async () => {
+    while (!ready) await new Promise(r => setTimeout(r, 1000));
+    en.className = 'hint'; en.textContent = 'Running self-test… about 1–2 minutes.';
+    try {
+      const r = await fetch('api/selftest'); const j = await r.json();
+      en.className = ''; en.style.fontSize = '13px'; en.style.fontWeight = '400'; en.style.whiteSpace = 'pre-wrap';
+      en.textContent = (j.results || []).map(x => `[${x.expected} | mode ${x.mode}] heard as ${x.language || '-'} in ${x.ms} ms (${x.seconds_of_audio}s audio)\n  said: ${x.spoken}\n  text: ${x.text || ''}\n  EN:   ${x.english || ''}`).join('\n\n') || JSON.stringify(j);
+    } catch (e) { en.textContent = 'Self-test failed: ' + e.message; }
+  })();
+}
+
 $('clear').onclick = () => { hist.textContent = ''; tag.textContent = ''; orig.textContent = ''; en.className = 'hint'; en.textContent = 'Cleared. Tap Start and speak.'; note.textContent = ''; };
 </script>
 </body>

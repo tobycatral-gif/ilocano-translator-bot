@@ -42,3 +42,33 @@ app.mount("/static", StaticFiles(directory="static"), name="static")
 @app.get("/")
 def index():
     return FileResponse("static/index.html", headers={"Cache-Control": "no-store"})
+
+
+# ---- self-test: synthesise real speech with Meta MMS-TTS, then run it through the pipeline ----
+SAMPLES = [
+    ("ilo", "Naimbag a bigat yo amin. Mapanak idiay tiendaan."),
+    ("tgl", "Magandang umaga po. Pupunta ako sa palengke mamaya."),
+    ("eng", "Good morning everyone. I am going to the market later."),
+]
+
+
+@app.get("/api/selftest")
+def selftest():
+    if not engine.ready:
+        raise HTTPException(503, "loading")
+    import torch
+    from transformers import AutoTokenizer, VitsModel
+
+    out = []
+    for lang, sentence in SAMPLES:
+        tok = AutoTokenizer.from_pretrained(f"facebook/mms-tts-{lang}")
+        tts = VitsModel.from_pretrained(f"facebook/mms-tts-{lang}")
+        with torch.inference_mode():
+            wav = tts(**tok(sentence, return_tensors="pt")).waveform[0].numpy().astype(np.float32)
+        for mode in ("auto", lang):
+            t = time.time()
+            r = engine.process(wav, mode)
+            r.update(spoken=sentence, expected=lang, mode=mode, seconds_of_audio=round(len(wav) / 16000, 1),
+                     ms=int((time.time() - t) * 1000))
+            out.append(r)
+    return {"results": out}
