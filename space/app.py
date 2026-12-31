@@ -61,8 +61,13 @@ def selftest():
 
     out = []
     for lang, sentence in SAMPLES:
-        tok = AutoTokenizer.from_pretrained(f"facebook/mms-tts-{lang}")
-        tts = VitsModel.from_pretrained(f"facebook/mms-tts-{lang}")
+        try:
+            tok = AutoTokenizer.from_pretrained(f"facebook/mms-tts-{lang}")
+            tts = VitsModel.from_pretrained(f"facebook/mms-tts-{lang}")
+        except Exception as e:  # no voice model for this language
+            out.append({"expected": lang, "mode": "-", "spoken": sentence, "language": "no test voice", "ms": 0,
+                        "seconds_of_audio": 0, "text": repr(e)[:120], "english": ""})
+            continue
         with torch.inference_mode():
             wav = tts(**tok(sentence, return_tensors="pt")).waveform[0].numpy().astype(np.float32)
         for mode in ("auto", lang):
